@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LogiFlow - All Shipments</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+      /* All existing CSS remains the same */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      :root {
+        --primary: #2563eb;
+        --primary-dark: #1d4ed8;
+        --secondary: #7c3aed;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --info: #3b82f6;
+        --gray-50: #f9fafb;
+        --gray-100: #f3f4f6;
+        --gray-200: #e5e7eb;
+        --gray-300: #d1d5db;
+        --gray-400: #9ca3af;
+        --gray-500: #6b7280;
+        --gray-600: #4b5563;
+        --gray-700: #374151;
+        --gray-800: #1f2937;
+        --gray-900: #111827;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background-color: var(--gray-50);
+        color: var(--gray-900);
+        line-height: 1.6;
+        overflow-x: hidden;
+      }
+      .dashboard-container {
+        display: flex;
+        min-height: 100vh;
+        position: relative;
+      }
+      /* Mobile Menu Toggle */
+      .menu-toggle {
+        position: fixed;
+        top: 1rem;
+        left: 1rem;
+        z-index: 1001;
+        background-color: white;
+        border-radius: 8px;
+        padding: 0.75rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        cursor: pointer;
+        border: none;
+        transition: all 0.3s ease;
+      }
+      .menu-toggle:hover {
+        background-color: var(--gray-50);
+      }
+      .menu-toggle span {
+        display: block;
+        width: 24px;
+        height: 2px;
+        background-color: var(--gray-900);
+        margin: 5px 0;
+        transition: all 0.3s ease;
+      }
+      .menu-toggle.active span:nth-child(1) {
+        transform: rotate(45deg) translate(5px, 5px);
+      }
+      .menu-toggle.active span:nth-child(2) {
+        opacity: 0;
+      }
+      .menu-toggle.active span:nth-child(3) {
+        transform: rotate(-45deg) translate(7px, -6px);
+      }
+      /* Sidebar Styles - Mobile First */
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: -280px;
+        width: 280px;
+        height: 100vh;
+        background-color: var(--gray-900);
+        color: white;
+        transition: left 0.3s ease;
+        z-index: 1000;
+        overflow-y: auto;
+        box-shadow: 4px 0 6px -1px rgba(0, 0, 0, 0.1);
+      }
+      .sidebar.active {
+        left: 0;
+      }
+      .sidebar-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+      }
+      .sidebar-overlay.active {
+        opacity: 1;
+        visibility: visible;
+      }
+      .sidebar-header {
+        padding: 1.5rem;
+        border-bottom: 1px solid var(--gray-800);
+        margin-bottom: 1rem;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .logo-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .logo-icon svg {
+        width: 24px;
+        height: 24px;
+        fill: white;
+      }
+      .brand-name {
+        font-size: 1.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .nav-menu {
+        list-style: none;
+        padding: 0 1rem;
+      }
+      .nav-item {
+        margin-bottom: 0.5rem;
+      }
+      .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        color: var(--gray-300);
+        text-decoration: none;
+        transition: all 0.2s ease;
+        border-radius: 8px;
+        font-weight: 500;
+      }
+      .nav-link:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        color: white;
+      }
+      .nav-link.active {
+        color: white;
+        background-color: rgba(37, 99, 235, 0.2);
+      }
+      .nav-icon {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+      }
+      /* Main Content - Mobile First */
+      .main-content {
+        flex: 1;
+        padding: 1rem;
+        padding-top: 5rem;
+        min-width: 0;
+      }
+      .header {
+        background-color: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        margin-bottom: 1.5rem;
+      }
+      .welcome-message h1 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 0.5rem;
+      }
+      .welcome-message p {
+        color: var(--gray-500);
+        font-size: 1rem;
+      }
+      .action-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+      }
+      .btn {
+        padding: 1rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        text-decoration: none;
+        min-height: 48px;
+      }
+      .btn-primary {
+        background-color: var(--primary);
+        color: white;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      }
+      .btn-primary:hover {
+        background-color: var(--primary-dark);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      }
+      .btn-secondary {
+        background-color: white;
+        color: var(--gray-700);
+        border: 2px solid var(--gray-300);
+      }
+      .btn-secondary:hover {
+        background-color: var(--gray-50);
+        border-color: var(--gray-400);
+      }
+      .btn-success {
+        background-color: var(--success);
+        color: white;
+      }
+      .btn-success:hover {
+        background-color: #0da271;
+      }
+      .btn-icon {
+        width: 20px;
+        height: 20px;
+      }
+      /* Dashboard Grid */
+      .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+      }
+      /* Balance Card */
+      .balance-card {
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        color: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      }
+      .balance-label {
+        font-size: 0.875rem;
+        opacity: 0.9;
+        margin-bottom: 0.5rem;
+      }
+      .balance-amount {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+      }
+      .deposit-container {
+        background-color: rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      .deposit-text {
+        font-size: 0.875rem;
+      }
+      /* Stats Grid */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+      }
+      .stat-card {
+        background-color: white;
+        border-radius: 8px;
+        padding: 1rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+      }
+      .stat-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 0.75rem;
+      }
+      .stat-icon.shipments {
+        background-color: rgba(37, 99, 235, 0.1);
+        color: var(--primary);
+      }
+      .stat-icon.pending {
+        background-color: rgba(245, 158, 11, 0.1);
+        color: var(--warning);
+      }
+      .stat-icon.delivered {
+        background-color: rgba(16, 185, 129, 0.1);
+        color: var(--success);
+      }
+      .stat-icon.revenue {
+        background-color: rgba(124, 58, 237, 0.1);
+        color: var(--secondary);
+      }
+      .stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+      }
+      .stat-label {
+        font-size: 0.75rem;
+        color: var(--gray-500);
+      }
+      /* Shipments Section */
+      .shipments-section {
+        background-color: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+      }
+      .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+      .section-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--gray-900);
+      }
+      .view-all {
+        color: var(--primary);
+        text-decoration: none;
+        font-size: 0.875rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        white-space: nowrap;
+      }
+      .view-all:hover {
+        text-decoration: underline;
+      }
+      /* Mobile Card Layout for Shipments */
+      .shipments-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      .shipment-card {
+        border: 1px solid var(--gray-200);
+        border-radius: 8px;
+        padding: 1rem;
+        transition: all 0.2s ease;
+        cursor: pointer;
+      }
+      .shipment-card:hover {
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        border-color: var(--primary);
+      }
+      .shipment-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 0.75rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .shipment-id {
+        font-weight: 700;
+        color: var(--gray-900);
+        font-size: 1.125rem;
+      }
+      .shipment-date {
+        color: var(--gray-500);
+        font-size: 0.875rem;
+        white-space: nowrap;
+      }
+      .shipment-route {
+        color: var(--gray-600);
+        margin-bottom: 0.75rem;
+        font-size: 1rem;
+        word-break: break-word;
+      }
+      .shipment-status {
+        display: inline-block;
+        padding: 0.375rem 0.875rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .status-delivered {
+        background-color: rgba(16, 185, 129, 0.1);
+        color: var(--success);
+      }
+      .status-in-transit {
+        background-color: rgba(245, 158, 11, 0.1);
+        color: var(--warning);
+      }
+      .status-pending {
+        background-color: rgba(107, 114, 128, 0.1);
+        color: var(--gray-600);
+      }
+      /* Notification Bell */
+      .notification-bell {
+        position: relative;
+        margin-left: auto;
+        margin-right: 1rem;
+      }
+      .notification-count {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background-color: var(--danger);
+        color: white;
+        font-size: 0.75rem;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      /* Notification Dropdown */
+      .notification-dropdown {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        width: 320px;
+        z-index: 1000;
+        display: none;
+        margin-top: 0.5rem;
+      }
+      .notification-dropdown.active {
+        display: block;
+      }
+      .notification-header {
+        padding: 1rem;
+        border-bottom: 1px solid var(--gray-200);
+        font-weight: 600;
+      }
+      .notification-list {
+        max-height: 300px;
+        overflow-y: auto;
+      }
+      .notification-item {
+        padding: 1rem;
+        border-bottom: 1px solid var(--gray-100);
+        cursor: pointer;
+      }
+      .notification-item:hover {
+        background-color: var(--gray-50);
+      }
+      .notification-item:last-child {
+        border-bottom: none;
+      }
+      .notification-title {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+      }
+      .notification-message {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+      }
+      .notification-time {
+        font-size: 0.75rem;
+        color: var(--gray-500);
+        margin-top: 0.25rem;
+      }
+      .notification-footer {
+        padding: 0.75rem 1rem;
+        text-align: center;
+      }
+      .notification-footer a {
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 500;
+      }
+      /* Modal */
+      .modal {
+        display: none;
+        position: fixed;
+        z-index: 1001;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0, 0, 0, 0.5);
+      }
+      .modal-content {
+        background-color: white;
+        margin: 10% auto;
+        padding: 0;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 600px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      }
+      .modal-header {
+        padding: 1.5rem;
+        border-bottom: 1px solid var(--gray-200);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .modal-header h2 {
+        margin: 0;
+        color: var(--gray-900);
+      }
+      .close {
+        color: var(--gray-500);
+        font-size: 1.5rem;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .close:hover {
+        color: var(--gray-900);
+      }
+      .modal-body {
+        padding: 1.5rem;
+      }
+      .shipment-detail {
+        margin-bottom: 1rem;
+      }
+      .shipment-detail-label {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+      }
+      .shipment-detail-value {
+        color: var(--gray-600);
+      }
+      /* All Shipments Page */
+      .page {
+        display: none;
+      }
+      .page.active {
+        display: block;
+      }
+      /* Filters for All Shipments */
+      .filters-container {
+        background-color: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        margin-bottom: 1.5rem;
+      }
+      .filters-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+      .filters-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--gray-900);
+      }
+      .filters-content {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .filter-label {
+        font-weight: 500;
+        color: var(--gray-700);
+        font-size: 0.875rem;
+      }
+      .filter-input {
+        padding: 0.75rem;
+        border: 1px solid var(--gray-300);
+        border-radius: 8px;
+        font-size: 1rem;
+        color: var(--gray-900);
+      }
+      .filter-input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+      }
+      .filter-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 0.5rem;
+      }
+      .filter-actions .btn {
+        flex: 1;
+      }
+      /* Shipment Actions */
+      .shipment-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+      }
+      .shipment-action-btn {
+        padding: 0.5rem;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        text-decoration: none;
+      }
+      .btn-view {
+        background-color: rgba(37, 99, 235, 0.1);
+        color: var(--primary);
+      }
+      .btn-view:hover {
+        background-color: rgba(37, 99, 235, 0.2);
+      }
+      /* Pagination */
+      .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
+      }
+      .pagination-btn {
+        padding: 0.5rem 0.75rem;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: none;
+        background-color: white;
+        color: var(--gray-700);
+        border: 1px solid var(--gray-300);
+      }
+      .pagination-btn:hover {
+        background-color: var(--gray-50);
+      }
+      .pagination-btn.active {
+        background-color: var(--primary);
+        color: white;
+        border-color: var(--primary);
+      }
+      .pagination-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .pagination-btn:disabled:hover {
+        background-color: white;
+      }
+      
+      /* Enhanced Styles for All Shipments Page */
+      
+      /* Enhanced Filters */
+      .advanced-filters {
+        display: none;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--gray-200);
+      }
+      .advanced-filters.active {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      .toggle-advanced-filters {
+        background: none;
+        border: none;
+        color: var(--primary);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        margin-top: 0.5rem;
+      }
+      .toggle-advanced-filters:hover {
+        text-decoration: underline;
+      }
+      
+      /* Table Enhancements */
+      .shipments-table {
+        position: relative;
+      }
+      
+      /* Export Options Modal */
+      .export-options {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      .export-option {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        border: 1px solid var(--gray-200);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .export-option:hover {
+        background-color: var(--gray-50);
+        border-color: var(--primary);
+      }
+      .export-option-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .export-option-icon.csv {
+        background-color: rgba(16, 185, 129, 0.1);
+        color: var(--success);
+      }
+      .export-option-icon.excel {
+        background-color: rgba(37, 99, 235, 0.1);
+        color: var(--primary);
+      }
+      .export-option-icon.pdf {
+        background-color: rgba(239, 68, 68, 0.1);
+        color: var(--danger);
+      }
+      .export-option-details {
+        flex: 1;
+      }
+      .export-option-title {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+      }
+      .export-option-description {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+      }
+      
+      /* Tablet View */
+      @media (min-width: 768px) {
+        .main-content {
+          padding: 2rem;
+          padding-top: 2rem;
+        }
+        .header {
+          padding: 2rem;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+        .action-buttons {
+          flex-direction: row;
+          margin-top: 0;
+          gap: 1rem;
+        }
+        .btn {
+          flex: 1;
+          min-width: 140px;
+        }
+        .dashboard-grid {
+          grid-template-columns: 2fr 1fr;
+        }
+        .stats-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .shipments-table {
+          display: table;
+          width: 100%;
+          border-collapse: collapse;
+        }
+        .shipments-list {
+          display: none;
+        }
+        .shipments-table th {
+          text-align: left;
+          padding: 1rem;
+          font-weight: 600;
+          color: var(--gray-700);
+          font-size: 0.875rem;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          border-bottom: 2px solid var(--gray-200);
+        }
+        .shipments-table td {
+          padding: 1rem;
+          border-bottom: 1px solid var(--gray-100);
+        }
+        .shipments-table tr:last-child td {
+          border-bottom: none;
+        }
+        .shipment-id {
+          font-weight: 600;
+          color: var(--gray-900);
+        }
+        .shipment-route {
+          color: var(--gray-600);
+          font-size: 0.875rem;
+        }
+        .shipment-date {
+          color: var(--gray-500);
+          font-size: 0.875rem;
+        }
+        .filters-content {
+          flex-direction: row;
+          flex-wrap: wrap;
+        }
+        .filter-group {
+          flex: 1;
+          min-width: 200px;
+        }
+        .advanced-filters {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 1rem;
+        }
+      }
+      
+      /* Desktop View */
+      @media (min-width: 1024px) {
+        .dashboard-container {
+          display: flex;
+        }
+        .sidebar {
+          position: fixed;
+          left: 0;
+          top: 0;
+          width: 260px;
+          height: 100vh;
+          z-index: 100;
+          box-shadow: 4px 0 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .sidebar.active {
+          left: 0;
+        }
+        .main-content {
+          margin-left: 260px;
+          padding: 2rem;
+          padding-top: 2rem;
+        }
+        .menu-toggle {
+          display: none;
+        }
+        .sidebar-overlay {
+          display: none;
+        }
+        .action-buttons {
+          margin-top: 0;
+          flex-direction: row;
+          gap: 1rem;
+        }
+        .btn {
+          flex: none;
+          padding: 0.75rem 1.5rem;
+          min-width: 160px;
+        }
+        .stats-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .advanced-filters {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+      
+      /* Large Desktop */
+      @media (min-width: 1280px) {
+        .main-content {
+          padding: 3rem;
+        }
+        .header {
+          padding: 2rem 3rem;
+        }
+        .shipments-section {
+          padding: 2rem 3rem;
+        }
+        .balance-card {
+          padding: 2rem;
+        }
+        .advanced-filters {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+      
+      /* Prevent text overflow and layout issues */
+      .shipment-route {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      @media (max-width: 480px) {
+        .shipment-route {
+          white-space: normal;
+          word-break: break-word;
+        }
+      }
+      
+      /* Ensure proper spacing in all viewports */
+      @media (max-width: 767px) {
+        .section-header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .view-all {
+          align-self: flex-end;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Mobile Menu Toggle -->
+    <button class="menu-toggle" id="menuToggle">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="dashboard-container">
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <div class="logo-icon">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg">
+                <path
+                  d="M3 13H8V21H3V13Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round" />
+                <path
+                  d="M21 9H16V21H21V9Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round" />
+                <path
+                  d="M12 4H7V21H12V4Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </div>
+            <span class="brand-name">LogiFlow</span>
+          </div>
+        </div>
+        <nav>
+          <ul class="nav-menu">
+            <li class="nav-item">
+              <a
+                href="userdashboard.html"
+                class="nav-link"
+                data-page="dashboard">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                </svg>
+                <span>Dashboard</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                href="bookshipment.html"
+                class="nav-link"
+                data-page="book-shipment">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                </svg>
+                <span>Book Shipment</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                href="trackshipment.html"
+                class="nav-link"
+                data-page="track-shipment">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+                </svg>
+                <span>Track Shipment</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                href="allshipments.html"
+                class="nav-link active"
+                data-page="all-shipments">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                </svg>
+                <span>All Shipments</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="billingandpayment.html" class="nav-link" data-page="billing">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span>Billing & Payments</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="profile.html" class="nav-link" data-page="profile">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                </svg>
+                <span>Profile</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="logout.html" class="nav-link">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                </svg>
+                <span>Logout</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- All Shipments Page -->
+        <div id="all-shipments" class="page active">
+          <header class="header">
+            <div class="welcome-message">
+              <h1>All Shipments</h1>
+              <p>View and manage all your shipments in one place.</p>
+            </div>
+            <div class="action-buttons">
+              <a href="#" class="btn btn-primary" id="newShipmentBtn">
+                <svg
+                  class="btn-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                </svg>
+                New Shipment
+              </a>
+              <a href="#" class="btn btn-secondary" id="exportBtn">
+                <svg
+                  class="btn-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                </svg>
+                Export
+              </a>
+            </div>
+          </header>
+          
+          <!-- Filters Section -->
+          <div class="filters-container">
+            <div class="filters-header">
+              <h3 class="filters-title">Filter Shipments</h3>
+            </div>
+            <div class="filters-content">
+              <div class="filter-group">
+                <label class="filter-label">Date Range</label>
+                <select class="filter-input" id="dateFilter">
+                  <option value="">All Time</option>
+                  <option value="today">Today</option>
+                  <option value="week">This Week</option>
+                  <option value="month">This Month</option>
+                  <option value="year">This Year</option>
+                </select>
+              </div>
+            </div>
+            
+            <button class="toggle-advanced-filters" id="toggleAdvancedFilters">
+              <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+              </svg>
+              Advanced Filters
+            </button>
+            
+            <div class="advanced-filters" id="advancedFilters">
+              <div class="filter-group">
+                <label class="filter-label">Sender</label>
+                <input
+                  type="text"
+                  class="filter-input"
+                  id="senderFilter"
+                  placeholder="Filter by sender" />
+              </div>
+              <div class="filter-group">
+                <label class="filter-label">Receiver</label>
+                <input
+                  type="text"
+                  class="filter-input"
+                  id="receiverFilter"
+                  placeholder="Filter by receiver" />
+              </div>
+              <div class="filter-group">
+                <label class="filter-label">Weight Range (kg)</label>
+                <div style="display: flex; gap: 0.5rem;">
+                  <input
+                    type="number"
+                    class="filter-input"
+                    id="minWeightFilter"
+                    placeholder="Min"
+                    style="flex: 1;" />
+                  <input
+                    type="number"
+                    class="filter-input"
+                    id="maxWeightFilter"
+                    placeholder="Max"
+                    style="flex: 1;" />
+                </div>
+              </div>
+              <div class="filter-group">
+                <label class="filter-label">Tracking Number</label>
+                <input
+                  type="text"
+                  class="filter-input"
+                  id="trackingFilter"
+                  placeholder="Filter by tracking number" />
+              </div>
+            </div>
+            
+            <div class="filter-actions">
+              <button class="btn btn-primary" id="applyFiltersBtn">
+                Apply Filters
+              </button>
+              <button class="btn btn-secondary" id="resetFiltersBtn">
+                Reset
+              </button>
+            </div>
+          </div>
+          
+          <!-- Shipments Section -->
+          <section class="shipments-section">
+            <div class="section-header">
+              <h2 class="section-title">Shipments List</h2>
+              <div class="view-all">
+                <span id="shipmentsCount">24 shipments</span>
+              </div>
+            </div>
+            
+            <!-- Mobile Card View -->
+            <div class="shipments-list" id="allShipmentsList">
+              <!-- Shipments will be dynamically inserted here -->
+            </div>
+            
+            <!-- Desktop Table View -->
+            <table class="shipments-table" id="allShipmentsTable">
+              <thead>
+                <tr>
+                  <th>Shipment ID</th>
+                  <th>Route</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="allShipmentsTableBody">
+                <!-- Shipments will be dynamically inserted here -->
+              </tbody>
+            </table>
+            
+            <!-- Pagination -->
+            <div class="pagination" id="pagination">
+              <button class="pagination-btn" id="prevPageBtn" disabled>
+                <svg
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 19l-7-7 7-7"></path>
+                </svg>
+              </button>
+              <button class="pagination-btn active">1</button>
+              <button class="pagination-btn">2</button>
+              <button class="pagination-btn">3</button>
+              <button class="pagination-btn">4</button>
+              <button class="pagination-btn" id="nextPageBtn">
+                <svg
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 5l7 7-7 7"></path>
+                </svg>
+              </button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    
+    <!-- Shipment Details Modal -->
+    <div class="modal" id="shipmentModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Shipment Details</h2>
+          <span class="close">&times;</span>
+        </div>
+        <div class="modal-body" id="modalBody">
+          <!-- Details will be inserted here -->
+        </div>
+      </div>
+    </div>
+    
+    <!-- Export Options Modal -->
+    <div class="modal" id="exportModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Export Shipments</h2>
+          <span class="close">&times;</span>
+        </div>
+        <div class="modal-body">
+          <div class="export-options">
+            <div class="export-option" data-format="csv">
+              <div class="export-option-icon csv">
+                <i class="fas fa-file-csv"></i>
+              </div>
+              <div class="export-option-details">
+                <div class="export-option-title">CSV</div>
+                <div class="export-option-description">Comma-separated values for spreadsheet applications</div>
+              </div>
+            </div>
+            <div class="export-option" data-format="excel">
+              <div class="export-option-icon excel">
+                <i class="fas fa-file-excel"></i>
+              </div>
+              <div class="export-option-details">
+                <div class="export-option-title">Excel</div>
+                <div class="export-option-description">Microsoft Excel format with formatting</div>
+              </div>
+            </div>
+            <div class="export-option" data-format="pdf">
+              <div class="export-option-icon pdf">
+                <i class="fas fa-file-pdf"></i>
+              </div>
+              <div class="export-option-details">
+                <div class="export-option-title">PDF</div>
+                <div class="export-option-description">Portable Document Format for printing</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <script>
+      // Enhanced mock data for shipments
+      const shipmentsData = [
+        {
+          id: "#SH-2025-001",
+          route: "Lagos → Abuja",
+          status: "delivered",
+          date: "Jan 15, 2025",
+          details: {
+            weight: "5.2 kg",
+            dimensions: "30x20x15 cm",
+            sender: "John Doe",
+            receiver: "Jane Smith",
+            trackingNumber: "TRK123456789",
+          },
+        },
+        {
+          id: "#SH-2025-002",
+          route: "Port Harcourt → Kano",
+          status: "in-transit",
+          date: "Jan 18, 2025",
+          details: {
+            weight: "12.5 kg",
+            dimensions: "40x30x25 cm",
+            sender: "Mike Johnson",
+            receiver: "Sarah Williams",
+            trackingNumber: "TRK987654321",
+          },
+        },
+        {
+          id: "#SH-2025-003",
+          route: "Enugu → Ibadan",
+          status: "pending",
+          date: "Jan 20, 2025",
+          details: {
+            weight: "3.8 kg",
+            dimensions: "25x15x10 cm",
+            sender: "David Brown",
+            receiver: "Emily Davis",
+            trackingNumber: "TRK456789123",
+          },
+        },
+        {
+          id: "#SH-2025-004",
+          route: "Calabar → Kaduna",
+          status: "in-transit",
+          date: "Jan 22, 2025",
+          details: {
+            weight: "8.7 kg",
+            dimensions: "35x25x20 cm",
+            sender: "Robert Wilson",
+            receiver: "Lisa Taylor",
+            trackingNumber: "TRK789123456",
+          },
+        },
+        {
+          id: "#SH-2025-005",
+          route: "Benin City → Owerri",
+          status: "delivered",
+          date: "Jan 10, 2025",
+          details: {
+            weight: "6.3 kg",
+            dimensions: "32x22x18 cm",
+            sender: "James Miller",
+            receiver: "Patricia Moore",
+            trackingNumber: "TRK321654987",
+          },
+        },
+        {
+          id: "#SH-2025-006",
+          route: "Ilorin → Sokoto",
+          status: "pending",
+          date: "Jan 25, 2025",
+          details: {
+            weight: "4.5 kg",
+            dimensions: "28x18x12 cm",
+            sender: "Richard Davis",
+            receiver: "Jennifer Wilson",
+            trackingNumber: "TRK654987321",
+          },
+        },
+        {
+          id: "#SH-2025-007",
+          route: "Abuja → Jos",
+          status: "in-transit",
+          date: "Jan 23, 2025",
+          details: {
+            weight: "7.2 kg",
+            dimensions: "36x26x22 cm",
+            sender: "Charles Brown",
+            receiver: "Linda Johnson",
+            trackingNumber: "TRK987321654",
+          },
+        },
+        {
+          id: "#SH-2025-008",
+          route: "Kano → Maiduguri",
+          status: "delivered",
+          date: "Jan 12, 2025",
+          details: {
+            weight: "9.1 kg",
+            dimensions: "38x28x24 cm",
+            sender: "Joseph Taylor",
+            receiver: "Barbara Anderson",
+            trackingNumber: "TRK321987654",
+          },
+        },
+        {
+          id: "#SH-2025-009",
+          route: "Lagos → Port Harcourt",
+          status: "in-transit",
+          date: "Jan 24, 2025",
+          details: {
+            weight: "15.3 kg",
+            dimensions: "45x35x30 cm",
+            sender: "William Garcia",
+            receiver: "Elizabeth Martinez",
+            trackingNumber: "TRK654321987",
+          },
+        },
+        {
+          id: "#SH-2025-010",
+          route: "Ibadan → Abeokuta",
+          status: "pending",
+          date: "Jan 26, 2025",
+          details: {
+            weight: "2.7 kg",
+            dimensions: "20x15x10 cm",
+            sender: "Thomas Rodriguez",
+            receiver: "Jennifer Lopez",
+            trackingNumber: "TRK987654321",
+          },
+        },
+        {
+          id: "#SH-2025-011",
+          route: "Warri → Asaba",
+          status: "delivered",
+          date: "Jan 8, 2025",
+          details: {
+            weight: "4.9 kg",
+            dimensions: "30x20x15 cm",
+            sender: "Christopher Wilson",
+            receiver: "Jessica Brown",
+            trackingNumber: "TRK147258369",
+          },
+        },
+        {
+          id: "#SH-2025-012",
+          route: "Uyo → Calabar",
+          status: "in-transit",
+          date: "Jan 21, 2025",
+          details: {
+            weight: "6.8 kg",
+            dimensions: "35x25x20 cm",
+            sender: "Daniel Johnson",
+            receiver: "Sarah Davis",
+            trackingNumber: "TRK258369147",
+          },
+        },
+        {
+          id: "#SH-2025-013",
+          route: "Makurdi → Lokoja",
+          status: "pending",
+          date: "Jan 27, 2025",
+          details: {
+            weight: "5.5 kg",
+            dimensions: "32x22x18 cm",
+            sender: "Matthew Martinez",
+            receiver: "Ashley Wilson",
+            trackingNumber: "TRK369147258",
+          },
+        },
+        {
+          id: "#SH-2025-014",
+          route: "Akure → Ado-Ekiti",
+          status: "delivered",
+          date: "Jan 9, 2025",
+          details: {
+            weight: "3.2 kg",
+            dimensions: "25x15x12 cm",
+            sender: "Anthony Anderson",
+            receiver: "Amanda Taylor",
+            trackingNumber: "TRK741852963",
+          },
+        },
+        {
+          id: "#SH-2025-015",
+          route: "Osogbo → Ilesha",
+          status: "in-transit",
+          date: "Jan 19, 2025",
+          details: {
+            weight: "4.1 kg",
+            dimensions: "28x18x15 cm",
+            sender: "Mark Thomas",
+            receiver: "Stephanie Jackson",
+            trackingNumber: "TRK852963741",
+          },
+        },
+        {
+          id: "#SH-2025-016",
+          route: "Minna → Suleja",
+          status: "pending",
+          date: "Jan 28, 2025",
+          details: {
+            weight: "3.7 kg",
+            dimensions: "26x16x12 cm",
+            sender: "Joshua White",
+            receiver: "Nancy Harris",
+            trackingNumber: "TRK963741852",
+          },
+        },
+        {
+          id: "#SH-2025-017",
+          route: "Jalingo → Yola",
+          status: "delivered",
+          date: "Jan 7, 2025",
+          details: {
+            weight: "7.8 kg",
+            dimensions: "38x28x22 cm",
+            sender: "Kevin Martin",
+            receiver: "Michelle Clark",
+            trackingNumber: "TRK159753468",
+          },
+        },
+        {
+          id: "#SH-2025-018",
+          route: "Gombe → Bauchi",
+          status: "in-transit",
+          date: "Jan 20, 2025",
+          details: {
+            weight: "9.5 kg",
+            dimensions: "40x30x25 cm",
+            sender: "Jeffrey Thompson",
+            receiver: "Kimberly Lewis",
+            trackingNumber: "TRK753468159",
+          },
+        },
+        {
+          id: "#SH-2025-019",
+          route: "Damaturu → Gashua",
+          status: "pending",
+          date: "Jan 29, 2025",
+          details: {
+            weight: "6.2 kg",
+            dimensions: "34x24x20 cm",
+            sender: "Ryan Lee",
+            receiver: "Donna Walker",
+            trackingNumber: "TRK357159468",
+          },
+        },
+        {
+          id: "#SH-2025-020",
+          route: "Birnin Kebbi → Argungu",
+          status: "delivered",
+          date: "Jan 5, 2025",
+          details: {
+            weight: "5.9 kg",
+            dimensions: "33x23x18 cm",
+            sender: "Jacob Hall",
+            receiver: "Carol Allen",
+            trackingNumber: "TRK159468357",
+          },
+        },
+        {
+          id: "#SH-2025-021",
+          route: "Sokoto → Gusau",
+          status: "in-transit",
+          date: "Jan 17, 2025",
+          details: {
+            weight: "8.3 kg",
+            dimensions: "37x27x23 cm",
+            sender: "Gary Young",
+            receiver: "Sharon Hernandez",
+            trackingNumber: "TRK468357159",
+          },
+        },
+        {
+          id: "#SH-2025-022",
+          route: "Katsina → Daura",
+          status: "pending",
+          date: "Jan 30, 2025",
+          details: {
+            weight: "4.7 kg",
+            dimensions: "29x19x15 cm",
+            sender: "Nicholas King",
+            receiver: "Beverly Wright",
+            trackingNumber: "TRK357159468",
+          },
+        },
+        {
+          id: "#SH-2025-023",
+          route: "Keffi → Nasarawa",
+          status: "delivered",
+          date: "Jan 4, 2025",
+          details: {
+            weight: "3.5 kg",
+            dimensions: "27x17x13 cm",
+            sender: "Eric Scott",
+            receiver: "Laura Green",
+            trackingNumber: "TRK159753468",
+          },
+        },
+        {
+          id: "#SH-2025-024",
+          route: "Lafia → Makurdi",
+          status: "in-transit",
+          date: "Jan 16, 2025",
+          details: {
+            weight: "7.1 kg",
+            dimensions: "36x26x21 cm",
+            sender: "Jonathan Baker",
+            receiver: "Betty Adams",
+            trackingNumber: "TRK753468159",
+          },
+        },
+      ];
+      
+      // Function to render shipments for mobile
+      function renderShipmentsMobile(
+        containerId,
+        shipments,
+        showActions = false
+      ) {
+        const shipmentsList = document.getElementById(containerId);
+        shipmentsList.innerHTML = "";
+        shipments.forEach((shipment) => {
+          const card = document.createElement("div");
+          card.className = "shipment-card";
+          card.innerHTML = `
+            <div class="shipment-card-header">
+              <span class="shipment-id">${shipment.id}</span>
+              <span class="shipment-date">${shipment.date}</span>
+            </div>
+            <div class="shipment-route">${shipment.route}</div>
+            ${
+              showActions
+                ? `
+                <div class="shipment-actions">
+                  <button class="shipment-action-btn btn-view" data-id="${shipment.id}">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                    </svg>
+                    View
+                  </button>
+                </div>
+              `
+                : ""
+            }
+          `;
+          shipmentsList.appendChild(card);
+        });
+        
+        // Add event listeners to action buttons
+        if (showActions) {
+          document.querySelectorAll(".btn-view").forEach((btn) => {
+            btn.addEventListener("click", function () {
+              const shipmentId = this.getAttribute("data-id");
+              const shipment = shipmentsData.find((s) => s.id === shipmentId);
+              if (shipment) {
+                showShipmentDetails(shipment);
+              }
+            });
+          });
+        }
+      }
+      
+      // Function to render shipments for desktop
+      function renderShipmentsDesktop(
+        containerId,
+        shipments,
+        showActions = false
+      ) {
+        const tableBody = document.getElementById(containerId);
+        tableBody.innerHTML = "";
+        shipments.forEach((shipment) => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td class="shipment-id">${shipment.id}</td>
+            <td class="shipment-route">${shipment.route}</td>
+            <td class="shipment-date">${shipment.date}</td>
+            ${
+              showActions
+                ? `
+                <td>
+                  <div class="shipment-actions">
+                    <button class="shipment-action-btn btn-view" data-id="${shipment.id}">
+                      <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                      </svg>
+                      View
+                    </button>
+                  </div>
+                </td>
+              `
+                : ""
+            }
+          `;
+          tableBody.appendChild(row);
+        });
+        
+        // Add event listeners to action buttons
+        if (showActions) {
+          document.querySelectorAll(".btn-view").forEach((btn) => {
+            btn.addEventListener("click", function () {
+              const shipmentId = this.getAttribute("data-id");
+              const shipment = shipmentsData.find((s) => s.id === shipmentId);
+              if (shipment) {
+                showShipmentDetails(shipment);
+              }
+            });
+          });
+        }
+      }
+      
+      // Function to show shipment details in modal
+      function showShipmentDetails(shipment) {
+        const modal = document.getElementById("shipmentModal");
+        const modalBody = document.getElementById("modalBody");
+        modalBody.innerHTML = `
+          <div class="shipment-detail">
+            <div class="shipment-detail-label">Shipment ID</div>
+            <div class="shipment-detail-value">${shipment.id}</div>
+          </div>
+          <div class="shipment-detail">
+            <div class="shipment-detail-label">Route</div>
+            <div class="shipment-detail-value">${shipment.route}</div>
+          </div>
+          <div class="shipment-detail">
+            <div class="shipment-detail-label">Status</div>
+            <div class="shipment-detail-value">
+              <span class="shipment-status status-${shipment.status}">${shipment.status.replace("-", " ")}</span>
+            </div>
+          </div>
+          <div class="shipment-detail">
+            <div class="shipment-detail-label">Date</div>
+            <div class="shipment-detail-value">${shipment.date}</div>
+          </div>
+          <div class="shipment-detail">
+            <div class="shipment-detail-label">Weight</div>
+            <div class="shipment-detail-value">${shipment.details.weight}</div>
+          </div>
+          <div class="shipment-detail">
+            <div class="shipment-detail-label">Dimensions</div>
+            <div class="shipment-detail-value">${shipment.details.dimensions}</div>
+          </div>
+          <div class="shipment-detail">
+            <div class="shipment-detail-label">Sender</div>
+            <div class="shipment-detail-value">${shipment.details.sender}</div>
+          </div>
+          <div class="shipment-detail">
+            <div class="shipment-detail-label">Receiver</div>
+            <div class="shipment-detail-value">${shipment.details.receiver}</div>
+          </div>
+          <div class="shipment-detail">
+            <div class="shipment-detail-label">Tracking Number</div>
+            <div class="shipment-detail-value">${shipment.details.trackingNumber}</div>
+          </div>
+        `;
+        modal.style.display = "block";
+      }
+      
+      // Function to show a notification
+      function showNotification(title, message) {
+        // Create a temporary notification element
+        const notification = document.createElement("div");
+        notification.style.position = "fixed";
+        notification.style.top = "20px";
+        notification.style.right = "20px";
+        notification.style.backgroundColor = "white";
+        notification.style.borderRadius = "8px";
+        notification.style.boxShadow = "0 4px 6px -1px rgba(0, 0, 0, 0.1)";
+        notification.style.padding = "1rem";
+        notification.style.maxWidth = "300px";
+        notification.style.zIndex = "2000";
+        notification.innerHTML = `
+          <div style="font-weight: 600; margin-bottom: 0.25rem;">${title}</div>
+          <div style="font-size: 0.875rem; color: var(--gray-600);">${message}</div>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        // Remove notification after 3 seconds
+        setTimeout(() => {
+          notification.style.opacity = "0";
+          notification.style.transition = "opacity 0.5s ease";
+          setTimeout(() => {
+            document.body.removeChild(notification);
+          }, 500);
+        }, 3000);
+      }
+      
+      // Function to render all shipments
+      function renderAllShipments() {
+        // Update shipments count
+        document.getElementById(
+          "shipmentsCount"
+        ).textContent = `${shipmentsData.length} shipments`;
+        
+        if (window.innerWidth >= 768) {
+          // Desktop/tablet view
+          document.getElementById("allShipmentsList").style.display = "none";
+          document.getElementById("allShipmentsTable").style.display = "table";
+          renderShipmentsDesktop("allShipmentsTableBody", shipmentsData, true);
+        } else {
+          // Mobile view
+          document.getElementById("allShipmentsList").style.display = "flex";
+          document.getElementById("allShipmentsTable").style.display = "none";
+          renderShipmentsMobile("allShipmentsList", shipmentsData, true);
+        }
+      }
+      
+      // Function to filter shipments
+      function filterShipments() {
+        const dateValue = document.getElementById("dateFilter").value;
+        const senderValue = document
+          .getElementById("senderFilter")
+          .value.toLowerCase();
+        const receiverValue = document
+          .getElementById("receiverFilter")
+          .value.toLowerCase();
+        const minWeightValue = parseFloat(
+          document.getElementById("minWeightFilter").value
+        ) || 0;
+        const maxWeightValue = parseFloat(
+          document.getElementById("maxWeightFilter").value
+        ) || Infinity;
+        const trackingValue = document
+          .getElementById("trackingFilter")
+          .value.toLowerCase();
+        
+        // Filter shipments based on criteria
+        let filteredShipments = [...shipmentsData];
+        
+        // Apply date filter (simplified for demo)
+        if (dateValue === "today") {
+          const today = new Date().toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          });
+          filteredShipments = filteredShipments.filter(
+            (s) => s.date === today
+          );
+        }
+        
+        if (senderValue) {
+          filteredShipments = filteredShipments.filter(
+            (s) =>
+              s.details.sender.toLowerCase().includes(senderValue)
+          );
+        }
+        
+        if (receiverValue) {
+          filteredShipments = filteredShipments.filter(
+            (s) =>
+              s.details.receiver.toLowerCase().includes(receiverValue)
+          );
+        }
+        
+        if (minWeightValue > 0 || maxWeightValue < Infinity) {
+          filteredShipments = filteredShipments.filter((s) => {
+            const weight = parseFloat(s.details.weight);
+            return weight >= minWeightValue && weight <= maxWeightValue;
+          });
+        }
+        
+        if (trackingValue) {
+          filteredShipments = filteredShipments.filter(
+            (s) =>
+              s.details.trackingNumber.toLowerCase().includes(trackingValue)
+          );
+        }
+        
+        // Update shipments count
+        document.getElementById(
+          "shipmentsCount"
+        ).textContent = `${filteredShipments.length} shipments`;
+        
+        // Render filtered shipments
+        if (window.innerWidth >= 768) {
+          renderShipmentsDesktop(
+            "allShipmentsTableBody",
+            filteredShipments,
+            true
+          );
+        } else {
+          renderShipmentsMobile("allShipmentsList", filteredShipments, true);
+        }
+        
+        showNotification(
+          "Filters Applied",
+          `Found ${filteredShipments.length} matching shipments`
+        );
+        
+        return filteredShipments;
+      }
+      
+      // Function to export shipments
+      function exportShipments(format, shipments = null) {
+        const dataToExport = shipments || shipmentsData;
+        
+        switch (format) {
+          case "csv":
+            exportToCSV(dataToExport);
+            break;
+          case "excel":
+            exportToExcel(dataToExport);
+            break;
+          case "pdf":
+            exportToPDF(dataToExport);
+            break;
+          default:
+            break;
+        }
+        
+        showNotification(
+          "Export Started",
+          `Exporting ${dataToExport.length} shipments to ${format.toUpperCase()}`
+        );
+      }
+      
+      // Function to export to CSV
+      function exportToCSV(shipments) {
+        let csvContent = "Shipment ID,Route,Status,Date,Weight,Dimensions,Sender,Receiver,Tracking Number\n";
+        
+        shipments.forEach(shipment => {
+          csvContent += `${shipment.id},${shipment.route},${shipment.status},${shipment.date},${shipment.details.weight},${shipment.details.dimensions},${shipment.details.sender},${shipment.details.receiver},${shipment.details.trackingNumber}\n`;
+        });
+        
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `shipments_${new Date().toISOString().slice(0, 10)}.csv`);
+        link.style.visibility = "hidden";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+      
+      // Function to export to Excel (simplified - creates CSV with .xlsx extension)
+      function exportToExcel(shipments) {
+        // In a real application, you would use a library like SheetJS
+        // For this demo, we'll just create a CSV with .xlsx extension
+        exportToCSV(shipments);
+        
+        // Change the download attribute to .xlsx
+        const link = document.querySelector('a[download*="shipments_"]');
+        if (link) {
+          link.setAttribute("download", `shipments_${new Date().toISOString().slice(0, 10)}.xlsx`);
+          link.click();
+        }
+      }
+      
+      // Function to export to PDF (simplified - creates a text file with .pdf extension)
+      function exportToPDF(shipments) {
+        // In a real application, you would use a library like jsPDF
+        // For this demo, we'll create a text representation
+        let pdfContent = "SHIPMENTS REPORT\n\n";
+        
+        shipments.forEach(shipment => {
+          pdfContent += `Shipment ID: ${shipment.id}\n`;
+          pdfContent += `Route: ${shipment.route}\n`;
+          pdfContent += `Status: ${shipment.status}\n`;
+          pdfContent += `Date: ${shipment.date}\n`;
+          pdfContent += `Weight: ${shipment.details.weight}\n`;
+          pdfContent += `Dimensions: ${shipment.details.dimensions}\n`;
+          pdfContent += `Sender: ${shipment.details.sender}\n`;
+          pdfContent += `Receiver: ${shipment.details.receiver}\n`;
+          pdfContent += `Tracking Number: ${shipment.details.trackingNumber}\n\n`;
+        });
+        
+        const blob = new Blob([pdfContent], { type: "text/plain;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `shipments_${new Date().toISOString().slice(0, 10)}.pdf`);
+        link.style.visibility = "hidden";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+      
+      // Mobile menu toggle functionality
+      const menuToggle = document.getElementById("menuToggle");
+      const sidebar = document.getElementById("sidebar");
+      const sidebarOverlay = document.getElementById("sidebarOverlay");
+      
+      menuToggle.addEventListener("click", () => {
+        menuToggle.classList.toggle("active");
+        sidebar.classList.toggle("active");
+        sidebarOverlay.classList.toggle("active");
+      });
+      
+      sidebarOverlay.addEventListener("click", () => {
+        menuToggle.classList.remove("active");
+        sidebar.classList.remove("active");
+        sidebarOverlay.classList.remove("active");
+      });
+      
+      // Close sidebar when clicking on a nav link (mobile)
+      const navLinks = document.querySelectorAll(".nav-link");
+      navLinks.forEach((link) => {
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          const pageId = link.getAttribute("data-page");
+          if (pageId) {
+            // In a real application, you would navigate to the page
+            // For this demo, we'll just show a notification
+            showNotification("Navigation", `Navigating to ${pageId.replace("-", " ")}...`);
+          }
+          if (window.innerWidth < 1024) {
+            menuToggle.classList.remove("active");
+            sidebar.classList.remove("active");
+            sidebarOverlay.classList.remove("active");
+          }
+        });
+      });
+      
+      // Close sidebar when window is resized to desktop
+      window.addEventListener("resize", () => {
+        if (window.innerWidth >= 1024) {
+          menuToggle.classList.remove("active");
+          sidebar.classList.remove("active");
+          sidebarOverlay.classList.remove("active");
+        }
+        // Re-render shipments based on current page
+        renderAllShipments();
+      });
+      
+      // Modal close functionality
+      const modals = document.querySelectorAll(".modal");
+      const closeBtns = document.querySelectorAll(".close");
+      
+      closeBtns.forEach(btn => {
+        btn.addEventListener("click", function() {
+          this.closest(".modal").style.display = "none";
+        });
+      });
+      
+      window.addEventListener("click", function(e) {
+        modals.forEach(modal => {
+          if (e.target === modal) {
+            modal.style.display = "none";
+          }
+        });
+      });
+      
+      // Toggle advanced filters
+      const toggleAdvancedFilters = document.getElementById("toggleAdvancedFilters");
+      const advancedFilters = document.getElementById("advancedFilters");
+      
+      toggleAdvancedFilters.addEventListener("click", function() {
+        advancedFilters.classList.toggle("active");
+        
+        // Update the button text
+        if (advancedFilters.classList.contains("active")) {
+          this.innerHTML = `
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+            </svg>
+            Hide Advanced Filters
+          `;
+        } else {
+          this.innerHTML = `
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+            </svg>
+            Advanced Filters
+          `;
+        }
+      });
+      
+      // Filter functionality
+      document
+        .getElementById("applyFiltersBtn")
+        .addEventListener("click", function() {
+          filterShipments();
+        });
+      
+      document
+        .getElementById("resetFiltersBtn")
+        .addEventListener("click", function() {
+          document.getElementById("dateFilter").value = "";
+          document.getElementById("senderFilter").value = "";
+          document.getElementById("receiverFilter").value = "";
+          document.getElementById("minWeightFilter").value = "";
+          document.getElementById("maxWeightFilter").value = "";
+          document.getElementById("trackingFilter").value = "";
+          renderAllShipments();
+          showNotification("Filters Reset", "All filters have been reset");
+        });
+      
+      // Export options
+      document
+        .getElementById("exportBtn")
+        .addEventListener("click", function(e) {
+          e.preventDefault();
+          document.getElementById("exportModal").style.display = "block";
+          window.selectedShipmentsForExport = null; // Export all shipments
+        });
+      
+      // Export option selection
+      document
+        .querySelectorAll(".export-option")
+        .forEach(option => {
+          option.addEventListener("click", function() {
+            const format = this.getAttribute("data-format");
+            exportShipments(format, window.selectedShipmentsForExport);
+            document.getElementById("exportModal").style.display = "none";
+          });
+        });
+      
+      // New shipment button
+      document
+        .getElementById("newShipmentBtn")
+        .addEventListener("click", function(e) {
+          e.preventDefault();
+          showNotification("Action", "Creating a new shipment...");
+          
+          // Simulate creating a shipment
+          setTimeout(() => {
+            const newShipment = {
+              id: `#SH-2025-${String(shipmentsData.length + 1).padStart(3, '0')}`,
+              route: "Lagos → Port Harcourt",
+              status: "pending",
+              date: new Date().toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              }),
+              details: {
+                weight: "7.5 kg",
+                dimensions: "35x25x20 cm",
+                sender: "John Doe",
+                receiver: "Robert Johnson",
+                trackingNumber: `TRK${Math.floor(Math.random() * 1000000000)}`,
+              },
+            };
+            
+            shipmentsData.unshift(newShipment);
+            renderAllShipments();
+            showNotification(
+              "Success",
+              "New shipment has been created successfully!"
+            );
+          }, 1500);
+        });
+      
+      // Pagination functionality
+      document.querySelectorAll(".pagination-btn").forEach((btn) => {
+        btn.addEventListener("click", function() {
+          if (this.id === "prevPageBtn" || this.id === "nextPageBtn") {
+            return; // Skip navigation buttons for this demo
+          }
+          
+          // Update active page
+          document.querySelectorAll(".pagination-btn").forEach((pBtn) => {
+            pBtn.classList.remove("active");
+          });
+          
+          this.classList.add("active");
+          showNotification(
+            "Page Navigation",
+            `Navigated to page ${this.textContent}`
+          );
+        });
+      });
+      
+      // Initialize the page
+      document.addEventListener("DOMContentLoaded", function() {
+        renderAllShipments();
+      });
+    </script>
+  </body>
+</html>

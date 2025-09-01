@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LogiFlow - Track Shipment</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+      /* All existing CSS remains the same */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      :root {
+        --primary: #2563eb;
+        --primary-dark: #1d4ed8;
+        --secondary: #7c3aed;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --info: #3b82f6;
+        --gray-50: #f9fafb;
+        --gray-100: #f3f4f6;
+        --gray-200: #e5e7eb;
+        --gray-300: #d1d5db;
+        --gray-400: #9ca3af;
+        --gray-500: #6b7280;
+        --gray-600: #4b5563;
+        --gray-700: #374151;
+        --gray-800: #1f2937;
+        --gray-900: #111827;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background-color: var(--gray-50);
+        color: var(--gray-900);
+        line-height: 1.6;
+        overflow-x: hidden;
+      }
+      .dashboard-container {
+        display: flex;
+        min-height: 100vh;
+        position: relative;
+      }
+      /* Mobile Menu Toggle */
+      .menu-toggle {
+        position: fixed;
+        top: 1rem;
+        left: 1rem;
+        z-index: 1001;
+        background-color: white;
+        border-radius: 8px;
+        padding: 0.75rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        cursor: pointer;
+        border: none;
+        transition: all 0.3s ease;
+      }
+      .menu-toggle:hover {
+        background-color: var(--gray-50);
+      }
+      .menu-toggle span {
+        display: block;
+        width: 24px;
+        height: 2px;
+        background-color: var(--gray-900);
+        margin: 5px 0;
+        transition: all 0.3s ease;
+      }
+      .menu-toggle.active span:nth-child(1) {
+        transform: rotate(45deg) translate(5px, 5px);
+      }
+      .menu-toggle.active span:nth-child(2) {
+        opacity: 0;
+      }
+      .menu-toggle.active span:nth-child(3) {
+        transform: rotate(-45deg) translate(7px, -6px);
+      }
+      /* Sidebar Styles - Mobile First */
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: -280px;
+        width: 280px;
+        height: 100vh;
+        background-color: var(--gray-900);
+        color: white;
+        transition: left 0.3s ease;
+        z-index: 1000;
+        overflow-y: auto;
+        box-shadow: 4px 0 6px -1px rgba(0, 0, 0, 0.1);
+      }
+      .sidebar.active {
+        left: 0;
+      }
+      .sidebar-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+      }
+      .sidebar-overlay.active {
+        opacity: 1;
+        visibility: visible;
+      }
+      .sidebar-header {
+        padding: 1.5rem;
+        border-bottom: 1px solid var(--gray-800);
+        margin-bottom: 1rem;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .logo-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .logo-icon svg {
+        width: 24px;
+        height: 24px;
+        fill: white;
+      }
+      .brand-name {
+        font-size: 1.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .nav-menu {
+        list-style: none;
+        padding: 0 1rem;
+      }
+      .nav-item {
+        margin-bottom: 0.5rem;
+      }
+      .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        color: var(--gray-300);
+        text-decoration: none;
+        transition: all 0.2s ease;
+        border-radius: 8px;
+        font-weight: 500;
+      }
+      .nav-link:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        color: white;
+      }
+      .nav-link.active {
+        color: white;
+        background-color: rgba(37, 99, 235, 0.2);
+      }
+      .nav-icon {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+      }
+      /* Main Content - Mobile First */
+      .main-content {
+        flex: 1;
+        padding: 1rem;
+        padding-top: 5rem;
+        min-width: 0;
+      }
+      .header {
+        background-color: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        margin-bottom: 1.5rem;
+      }
+      .welcome-message h1 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 0.5rem;
+      }
+      .welcome-message p {
+        color: var(--gray-500);
+        font-size: 1rem;
+      }
+      .action-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+      }
+      .btn {
+        padding: 1rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        text-decoration: none;
+        min-height: 48px;
+      }
+      .btn-primary {
+        background-color: var(--primary);
+        color: white;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      }
+      .btn-primary:hover {
+        background-color: var(--primary-dark);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      }
+      .btn-secondary {
+        background-color: white;
+        color: var(--gray-700);
+        border: 2px solid var(--gray-300);
+      }
+      .btn-secondary:hover {
+        background-color: var(--gray-50);
+        border-color: var(--gray-400);
+      }
+      .btn-success {
+        background-color: var(--success);
+        color: white;
+      }
+      .btn-success:hover {
+        background-color: #0da271;
+      }
+      .btn-icon {
+        width: 20px;
+        height: 20px;
+      }
+      /* Notification Bell */
+      .notification-bell {
+        position: relative;
+        margin-left: auto;
+        margin-right: 1rem;
+      }
+      .notification-count {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background-color: var(--danger);
+        color: white;
+        font-size: 0.75rem;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      /* Notification Dropdown */
+      .notification-dropdown {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        width: 320px;
+        z-index: 1000;
+        display: none;
+        margin-top: 0.5rem;
+      }
+      .notification-dropdown.active {
+        display: block;
+      }
+      .notification-header {
+        padding: 1rem;
+        border-bottom: 1px solid var(--gray-200);
+        font-weight: 600;
+      }
+      .notification-list {
+        max-height: 300px;
+        overflow-y: auto;
+      }
+      .notification-item {
+        padding: 1rem;
+        border-bottom: 1px solid var(--gray-100);
+        cursor: pointer;
+      }
+      .notification-item:hover {
+        background-color: var(--gray-50);
+      }
+      .notification-item:last-child {
+        border-bottom: none;
+      }
+      .notification-title {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+      }
+      .notification-message {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+      }
+      .notification-time {
+        font-size: 0.75rem;
+        color: var(--gray-500);
+        margin-top: 0.25rem;
+      }
+      .notification-footer {
+        padding: 0.75rem 1rem;
+        text-align: center;
+      }
+      .notification-footer a {
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 500;
+      }
+      /* Page Structure */
+      .page {
+        display: none;
+      }
+      .page.active {
+        display: block;
+      }
+      /* Search Section */
+      .search-container {
+        background-color: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        margin-bottom: 1.5rem;
+      }
+      .search-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      .search-input-group {
+        display: flex;
+        gap: 1rem;
+      }
+      .search-input {
+        flex: 1;
+        padding: 1rem;
+        border: 1px solid var(--gray-300);
+        border-radius: 8px;
+        font-size: 1rem;
+        color: var(--gray-900);
+      }
+      .search-input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+      }
+      .search-button {
+        padding: 1rem 1.5rem;
+        background-color: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .search-button:hover {
+        background-color: var(--primary-dark);
+      }
+      .recent-searches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+      }
+      .recent-search-tag {
+        padding: 0.5rem 1rem;
+        background-color: var(--gray-100);
+        border-radius: 20px;
+        font-size: 0.875rem;
+        color: var(--gray-700);
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .recent-search-tag:hover {
+        background-color: var(--gray-200);
+      }
+      /* Shipment Details */
+      .shipment-details-container {
+        display: none;
+        background-color: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        margin-bottom: 1.5rem;
+      }
+      .shipment-details-container.active {
+        display: block;
+      }
+      .shipment-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+      .shipment-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--gray-900);
+      }
+      .shipment-status {
+        display: inline-block;
+        padding: 0.375rem 0.875rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .status-pending {
+        background-color: rgba(107, 114, 128, 0.1);
+        color: var(--gray-600);
+      }
+      .status-in-transit {
+        background-color: rgba(245, 158, 11, 0.1);
+        color: var(--warning);
+      }
+      .status-out-for-delivery {
+        background-color: rgba(59, 130, 246, 0.1);
+        color: var(--info);
+      }
+      .status-delivered {
+        background-color: rgba(16, 185, 129, 0.1);
+        color: var(--success);
+      }
+      .shipment-info-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+      }
+      .shipment-info-card {
+        background-color: var(--gray-50);
+        border-radius: 8px;
+        padding: 1rem;
+      }
+      .shipment-info-label {
+        font-size: 0.875rem;
+        color: var(--gray-500);
+        margin-bottom: 0.25rem;
+      }
+      .shipment-info-value {
+        font-weight: 600;
+        color: var(--gray-900);
+      }
+      /* Map Container */
+      .map-container {
+        height: 300px;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+        position: relative;
+      }
+      #shipmentMap {
+        height: 100%;
+        width: 100%;
+      }
+      .map-overlay {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background-color: white;
+        border-radius: 8px;
+        padding: 0.75rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        z-index: 1000;
+      }
+      .map-overlay-title {
+        font-weight: 600;
+        font-size: 0.875rem;
+        margin-bottom: 0.25rem;
+      }
+      .map-overlay-text {
+        font-size: 0.75rem;
+        color: var(--gray-600);
+      }
+      /* Timeline */
+      .timeline-container {
+        margin-bottom: 1.5rem;
+      }
+      .timeline-header {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 1rem;
+      }
+      .timeline {
+        position: relative;
+        padding-left: 2rem;
+      }
+      .timeline::before {
+        content: "";
+        position: absolute;
+        left: 0.5rem;
+        top: 0;
+        height: 100%;
+        width: 2px;
+        background-color: var(--gray-200);
+      }
+      .timeline-item {
+        position: relative;
+        padding-bottom: 1.5rem;
+      }
+      .timeline-item:last-child {
+        padding-bottom: 0;
+      }
+      .timeline-item::before {
+        content: "";
+        position: absolute;
+        left: -2rem;
+        top: 0.25rem;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background-color: var(--gray-300);
+        z-index: 1;
+      }
+      .timeline-item.completed::before {
+        background-color: var(--success);
+      }
+      .timeline-item.current::before {
+        background-color: var(--primary);
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+      }
+      .timeline-content {
+        background-color: var(--gray-50);
+        border-radius: 8px;
+        padding: 1rem;
+      }
+      .timeline-date {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--gray-700);
+        margin-bottom: 0.25rem;
+      }
+      .timeline-title {
+        font-weight: 600;
+        color: var(--gray-900);
+        margin-bottom: 0.25rem;
+      }
+      .timeline-description {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+      }
+      .timeline-location {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        margin-top: 0.25rem;
+      }
+      /* Delivery Info */
+      .delivery-info {
+        background-color: var(--gray-50);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+      }
+      .delivery-info-header {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 1rem;
+      }
+      .delivery-info-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+      .delivery-info-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .delivery-info-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--primary);
+      }
+      .delivery-info-text {
+        flex: 1;
+      }
+      .delivery-info-label {
+        font-size: 0.875rem;
+        color: var(--gray-500);
+      }
+      .delivery-info-value {
+        font-weight: 600;
+        color: var(--gray-900);
+      }
+      /* History */
+      .history-container {
+        margin-bottom: 1.5rem;
+      }
+      .history-header {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .view-all-history {
+        color: var(--primary);
+        text-decoration: none;
+        font-size: 0.875rem;
+        font-weight: 500;
+      }
+      .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      .history-item {
+        background-color: var(--gray-50);
+        border-radius: 8px;
+        padding: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .history-item-left {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .history-item-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--primary);
+      }
+      .history-item-text {
+        flex: 1;
+      }
+      .history-item-title {
+        font-weight: 600;
+        color: var(--gray-900);
+        margin-bottom: 0.25rem;
+      }
+      .history-item-description {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+      }
+      .history-item-date {
+        font-size: 0.875rem;
+        color: var(--gray-500);
+        white-space: nowrap;
+      }
+      /* No Results */
+      .no-results {
+        text-align: center;
+        padding: 3rem 1rem;
+      }
+      .no-results-icon {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 1rem;
+        color: var(--gray-400);
+      }
+      .no-results-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 0.5rem;
+      }
+      .no-results-description {
+        color: var(--gray-600);
+        margin-bottom: 1.5rem;
+      }
+      /* Loading State */
+      .loading-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 3rem 1rem;
+      }
+      .loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid rgba(37, 99, 235, 0.2);
+        border-radius: 50%;
+        border-top-color: var(--primary);
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      /* Error State */
+      .error-container {
+        text-align: center;
+        padding: 3rem 1rem;
+      }
+      .error-icon {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 1rem;
+        color: var(--danger);
+      }
+      .error-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 0.5rem;
+      }
+      .error-description {
+        color: var(--gray-600);
+        margin-bottom: 1.5rem;
+      }
+      .retry-button {
+        padding: 0.75rem 1.5rem;
+        background-color: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .retry-button:hover {
+        background-color: var(--primary-dark);
+      }
+      /* Tablet View */
+      @media (min-width: 768px) {
+        .main-content {
+          padding: 2rem;
+          padding-top: 2rem;
+        }
+        .header {
+          padding: 2rem;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+        .action-buttons {
+          flex-direction: row;
+          margin-top: 0;
+          gap: 1rem;
+        }
+        .btn {
+          flex: 1;
+          min-width: 140px;
+        }
+        .shipment-info-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .delivery-info-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      /* Desktop View */
+      @media (min-width: 1024px) {
+        .dashboard-container {
+          display: flex;
+        }
+        .sidebar {
+          position: fixed;
+          left: 0;
+          top: 0;
+          width: 260px;
+          height: 100vh;
+          z-index: 100;
+          box-shadow: 4px 0 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .sidebar.active {
+          left: 0;
+        }
+        .main-content {
+          margin-left: 260px;
+          padding: 2rem;
+          padding-top: 2rem;
+        }
+        .menu-toggle {
+          display: none;
+        }
+        .sidebar-overlay {
+          display: none;
+        }
+        .action-buttons {
+          margin-top: 0;
+          flex-direction: row;
+          gap: 1rem;
+        }
+        .btn {
+          flex: none;
+          padding: 0.75rem 1.5rem;
+          min-width: 160px;
+        }
+        .search-form {
+          flex-direction: row;
+          align-items: flex-end;
+        }
+        .search-input-group {
+          flex: 1;
+        }
+        .shipment-info-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .delivery-info-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .map-container {
+          height: 400px;
+        }
+      }
+      /* Large Desktop */
+      @media (min-width: 1280px) {
+        .main-content {
+          padding: 3rem;
+        }
+        .header {
+          padding: 2rem 3rem;
+        }
+        .search-container {
+          padding: 2rem;
+        }
+        .shipment-details-container {
+          padding: 2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Mobile Menu Toggle -->
+    <button class="menu-toggle" id="menuToggle">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="dashboard-container">
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <div class="logo-icon">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg">
+                <path
+                  d="M3 13H8V21H3V13Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round" />
+                <path
+                  d="M21 9H16V21H21V9Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round" />
+                <path
+                  d="M12 4H7V21H12V4Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </div>
+            <span class="brand-name">LogiFlow</span>
+          </div>
+        </div>
+        <nav>
+          <ul class="nav-menu">
+            <li class="nav-item">
+              <a
+                href="userdashboard.html"
+                class="nav-link"
+                data-page="dashboard">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                </svg>
+                <span>Dashboard</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                href="bookshipment.html"
+                class="nav-link"
+                data-page="book-shipment">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                </svg>
+                <span>Book Shipment</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                href="trackshipment.html"
+                class="nav-link active"
+                data-page="track-shipment">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+                </svg>
+                <span>Track Shipment</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                href="allshipments.html"
+                class="nav-link"
+                data-page="all-shipments">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                </svg>
+                <span>All Shipments</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                href="billingandpayment.html"
+                class="nav-link"
+                data-page="billing">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span>Billing & Payments</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="profile.html" class="nav-link" data-page="profile">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                </svg>
+                <span>Profile</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="logout.html" class="nav-link" id="logoutLink">
+                <svg
+                  class="nav-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                </svg>
+                <span>Logout</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Track Shipment Page -->
+        <div id="track-shipment" class="page active">
+          <header class="header">
+            <div class="welcome-message">
+              <h1>Track Shipment</h1>
+              <p>
+                Enter your tracking number to get real-time updates on your
+                shipment.
+              </p>
+            </div>
+            <div class="action-buttons">
+              <a href="#" class="btn btn-secondary" id="backToDashboardBtn">
+                <svg
+                  class="btn-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                </svg>
+                Back to Dashboard
+              </a>
+              <div class="notification-bell">
+                <button class="btn btn-secondary" id="notificationBtn">
+                  <svg
+                    class="btn-icon"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                  </svg>
+                </button>
+                <span class="notification-count" id="notificationCount">3</span>
+                <div class="notification-dropdown" id="notificationDropdown">
+                  <div class="notification-header">Notifications</div>
+                  <div class="notification-list" id="notificationList">
+                    <!-- Notifications will be inserted here -->
+                  </div>
+                  <div class="notification-footer">
+                    <a href="#" class="view-all">View All</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <!-- Search Section -->
+          <div class="search-container">
+            <form class="search-form" id="trackingForm">
+              <div class="search-input-group">
+                <input
+                  type="text"
+                  class="search-input"
+                  id="trackingNumber"
+                  placeholder="Enter tracking number (e.g., TRK123456789)"
+                  required />
+                <button type="submit" class="search-button">
+                  <svg
+                    class="btn-icon"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                  </svg>
+                  Track
+                </button>
+              </div>
+              <div class="recent-searches">
+                <span
+                  style="
+                    font-size: 0.875rem;
+                    color: var(--gray-500);
+                    margin-right: 0.5rem;
+                  "
+                  >Recent searches:</span
+                >
+                <span class="recent-search-tag" data-tracking="TRK123456789"
+                  >TRK123456789</span
+                >
+                <span class="recent-search-tag" data-tracking="TRK987654321"
+                  >TRK987654321</span
+                >
+                <span class="recent-search-tag" data-tracking="TRK456789123"
+                  >TRK456789123</span
+                >
+              </div>
+            </form>
+          </div>
+
+          <!-- Loading State -->
+          <div
+            class="loading-container"
+            id="loadingContainer"
+            style="display: none">
+            <div class="loading-spinner"></div>
+          </div>
+
+          <!-- Error State -->
+          <div
+            class="error-container"
+            id="errorContainer"
+            style="display: none">
+            <svg
+              class="error-icon"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div class="error-title">Shipment Not Found</div>
+            <div class="error-description">
+              We couldn't find a shipment with that tracking number. Please
+              check the number and try again.
+            </div>
+            <button class="retry-button" id="retryButton">Try Again</button>
+          </div>
+
+          <!-- No Results State -->
+          <div class="no-results" id="noResultsContainer" style="display: none">
+            <svg
+              class="no-results-icon"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div class="no-results-title">Track Your Shipment</div>
+            <div class="no-results-description">
+              Enter a tracking number above to see the current status and
+              location of your shipment.
+            </div>
+          </div>
+
+          <!-- Shipment Details -->
+          <div class="shipment-details-container" id="shipmentDetailsContainer">
+            <div class="shipment-header">
+              <div>
+                <div class="shipment-title" id="shipmentTitle">
+                  Shipment #TRK123456789
+                </div>
+                <div
+                  style="
+                    font-size: 0.875rem;
+                    color: var(--gray-500);
+                    margin-top: 0.25rem;
+                  ">
+                  Lagos → Abuja
+                </div>
+              </div>
+              <div
+                class="shipment-status status-in-transit"
+                id="shipmentStatus">
+                In Transit
+              </div>
+            </div>
+
+            <div class="shipment-info-grid">
+              <div class="shipment-info-card">
+                <div class="shipment-info-label">Tracking Number</div>
+                <div class="shipment-info-value" id="trackingNumberDisplay">
+                  TRK123456789
+                </div>
+              </div>
+              <div class="shipment-info-card">
+                <div class="shipment-info-label">Service Type</div>
+                <div class="shipment-info-value" id="serviceTypeDisplay">
+                  Standard
+                </div>
+              </div>
+              <div class="shipment-info-card">
+                <div class="shipment-info-label">Estimated Delivery</div>
+                <div class="shipment-info-value" id="estimatedDeliveryDisplay">
+                  Jan 25, 2025
+                </div>
+              </div>
+              <div class="shipment-info-card">
+                <div class="shipment-info-label">Sender</div>
+                <div class="shipment-info-value" id="senderDisplay">
+                  John Doe
+                </div>
+              </div>
+            </div>
+
+            <!-- Map Container -->
+            <div class="map-container">
+              <div id="shipmentMap"></div>
+              <div class="map-overlay">
+                <div class="map-overlay-title">Current Location</div>
+                <div class="map-overlay-text" id="currentLocationDisplay">
+                  Lokoja, Kogi State
+                </div>
+              </div>
+            </div>
+
+            <!-- Timeline -->
+            <div class="timeline-container">
+              <div class="timeline-header">Shipment Journey</div>
+              <div class="timeline" id="shipmentTimeline">
+                <div class="timeline-item completed">
+                  <div class="timeline-content">
+                    <div class="timeline-date">Jan 20, 2025 - 09:30 AM</div>
+                    <div class="timeline-title">Order Processed</div>
+                    <div class="timeline-description">
+                      Your shipment has been received and processed at our
+                      facility.
+                    </div>
+                    <div class="timeline-location">
+                      <svg
+                        class="btn-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                      </svg>
+                      Lagos, Nigeria
+                    </div>
+                  </div>
+                </div>
+                <div class="timeline-item completed">
+                  <div class="timeline-content">
+                    <div class="timeline-date">Jan 21, 2025 - 11:45 AM</div>
+                    <div class="timeline-title">In Transit</div>
+                    <div class="timeline-description">
+                      Your shipment is on the way to the destination.
+                    </div>
+                    <div class="timeline-location">
+                      <svg
+                        class="btn-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                      </svg>
+                      Lokoja, Kogi State
+                    </div>
+                  </div>
+                </div>
+                <div class="timeline-item current">
+                  <div class="timeline-content">
+                    <div class="timeline-date">Jan 22, 2025 - 08:15 AM</div>
+                    <div class="timeline-title">Out for Delivery</div>
+                    <div class="timeline-description">
+                      Your shipment is out for final delivery.
+                    </div>
+                    <div class="timeline-location">
+                      <svg
+                        class="btn-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                      </svg>
+                      Abuja, Nigeria
+                    </div>
+                  </div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-content">
+                    <div class="timeline-date">Pending</div>
+                    <div class="timeline-title">Delivered</div>
+                    <div class="timeline-description">
+                      Your shipment has been delivered successfully.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Delivery Info -->
+            <div class="delivery-info">
+              <div class="delivery-info-header">Delivery Information</div>
+              <div class="delivery-info-grid">
+                <div class="delivery-info-item">
+                  <div class="delivery-info-icon">
+                    <svg
+                      class="btn-icon"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                  </div>
+                  <div class="delivery-info-text">
+                    <div class="delivery-info-label">Estimated Delivery</div>
+                    <div class="delivery-info-value" id="deliveryDateDisplay">
+                      Jan 25, 2025
+                    </div>
+                  </div>
+                </div>
+                <div class="delivery-info-item">
+                  <div class="delivery-info-icon">
+                    <svg
+                      class="btn-icon"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                  </div>
+                  <div class="delivery-info-text">
+                    <div class="delivery-info-label">Remaining Distance</div>
+                    <div
+                      class="delivery-info-value"
+                      id="remainingDistanceDisplay">
+                      120 km
+                    </div>
+                  </div>
+                </div>
+                <div class="delivery-info-item">
+                  <div class="delivery-info-icon">
+                    <svg
+                      class="btn-icon"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                  </div>
+                  <div class="delivery-info-text">
+                    <div class="delivery-info-label">Estimated Time</div>
+                    <div class="delivery-info-value" id="estimatedTimeDisplay">
+                      2 hours
+                    </div>
+                  </div>
+                </div>
+                <div class="delivery-info-item">
+                  <div class="delivery-info-icon">
+                    <svg
+                      class="btn-icon"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                  </div>
+                  <div class="delivery-info-text">
+                    <div class="delivery-info-label">Receiver</div>
+                    <div class="delivery-info-value" id="receiverDisplay">
+                      Jane Smith
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- History -->
+            <div class="history-container">
+              <div class="history-header">
+                <div>Delivery History</div>
+                <a href="#" class="view-all-history" id="viewAllHistory"
+                  >View All</a
+                >
+              </div>
+              <div class="history-list" id="deliveryHistory">
+                <div class="history-item">
+                  <div class="history-item-left">
+                    <div class="history-item-icon">
+                      <svg
+                        class="btn-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                      </svg>
+                    </div>
+                    <div class="history-item-text">
+                      <div class="history-item-title">Shipment Created</div>
+                      <div class="history-item-description">
+                        Order processed at Lagos facility
+                      </div>
+                    </div>
+                  </div>
+                  <div class="history-item-date">Jan 20, 2025 - 09:30 AM</div>
+                </div>
+                <div class="history-item">
+                  <div class="history-item-left">
+                    <div class="history-item-icon">
+                      <svg
+                        class="btn-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                      </svg>
+                    </div>
+                    <div class="history-item-text">
+                      <div class="history-item-title">In Transit</div>
+                      <div class="history-item-description">
+                        Departed from Lagos to Abuja
+                      </div>
+                    </div>
+                  </div>
+                  <div class="history-item-date">Jan 21, 2025 - 11:45 AM</div>
+                </div>
+                <div class="history-item">
+                  <div class="history-item-left">
+                    <div class="history-item-icon">
+                      <svg
+                        class="btn-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                      </svg>
+                    </div>
+                    <div class="history-item-text">
+                      <div class="history-item-title">Arrived at Lokoja</div>
+                      <div class="history-item-description">
+                        Intermediate stop reached
+                      </div>
+                    </div>
+                  </div>
+                  <div class="history-item-date">Jan 22, 2025 - 08:15 AM</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+      // Mock notifications
+      const notifications = [
+        {
+          id: 1,
+          title: "Shipment Delivered",
+          message: "Your shipment #SH-2025-001 has been delivered.",
+          time: "2 hours ago",
+        },
+        {
+          id: 2,
+          title: "Shipment in Transit",
+          message: "Your shipment #SH-2025-002 is now in transit.",
+          time: "1 day ago",
+        },
+        {
+          id: 3,
+          title: "New Shipment Created",
+          message: "Your shipment #SH-2025-006 has been created.",
+          time: "2 days ago",
+        },
+      ];
+
+      // Mock shipment data
+      const mockShipments = {
+        TRK123456789: {
+          id: "TRK123456789",
+          title: "Shipment #TRK123456789",
+          route: "Lagos → Abuja",
+          status: "in-transit",
+          statusText: "In Transit",
+          serviceType: "Standard",
+          estimatedDelivery: "Jan 25, 2025",
+          sender: "John Doe",
+          receiver: "Jane Smith",
+          currentLocation: "Lokoja, Kogi State",
+          remainingDistance: "120 km",
+          estimatedTime: "2 hours",
+          timeline: [
+            {
+              date: "Jan 20, 2025 - 09:30 AM",
+              title: "Order Processed",
+              description:
+                "Your shipment has been received and processed at our facility.",
+              location: "Lagos, Nigeria",
+              status: "completed",
+            },
+            {
+              date: "Jan 21, 2025 - 11:45 AM",
+              title: "In Transit",
+              description: "Your shipment is on the way to the destination.",
+              location: "Lokoja, Kogi State",
+              status: "completed",
+            },
+            {
+              date: "Jan 22, 2025 - 08:15 AM",
+              title: "Out for Delivery",
+              description: "Your shipment is out for final delivery.",
+              location: "Abuja, Nigeria",
+              status: "current",
+            },
+            {
+              date: "Pending",
+              title: "Delivered",
+              description: "Your shipment has been delivered successfully.",
+              location: "",
+              status: "pending",
+            },
+          ],
+          history: [
+            {
+              date: "Jan 20, 2025 - 09:30 AM",
+              title: "Shipment Created",
+              description: "Order processed at Lagos facility",
+            },
+            {
+              date: "Jan 21, 2025 - 11:45 AM",
+              title: "In Transit",
+              description: "Departed from Lagos to Abuja",
+            },
+            {
+              date: "Jan 22, 2025 - 08:15 AM",
+              title: "Arrived at Lokoja",
+              description: "Intermediate stop reached",
+            },
+          ],
+          coordinates: [7.7827, 6.7447], // Lokoja coordinates
+        },
+        TRK987654321: {
+          id: "TRK987654321",
+          title: "Shipment #TRK987654321",
+          route: "Port Harcourt → Kano",
+          status: "delivered",
+          statusText: "Delivered",
+          serviceType: "Express",
+          estimatedDelivery: "Jan 18, 2025",
+          sender: "Mike Johnson",
+          receiver: "Sarah Williams",
+          currentLocation: "Kano, Nigeria",
+          remainingDistance: "0 km",
+          estimatedTime: "Delivered",
+          timeline: [
+            {
+              date: "Jan 15, 2025 - 10:15 AM",
+              title: "Order Processed",
+              description:
+                "Your shipment has been received and processed at our facility.",
+              location: "Port Harcourt, Nigeria",
+              status: "completed",
+            },
+            {
+              date: "Jan 16, 2025 - 02:30 PM",
+              title: "In Transit",
+              description: "Your shipment is on the way to the destination.",
+              location: "Abuja, Nigeria",
+              status: "completed",
+            },
+            {
+              date: "Jan 17, 2025 - 09:45 AM",
+              title: "Out for Delivery",
+              description: "Your shipment is out for final delivery.",
+              location: "Kano, Nigeria",
+              status: "completed",
+            },
+            {
+              date: "Jan 18, 2025 - 11:20 AM",
+              title: "Delivered",
+              description: "Your shipment has been delivered successfully.",
+              location: "Kano, Nigeria",
+              status: "completed",
+            },
+          ],
+          history: [
+            {
+              date: "Jan 15, 2025 - 10:15 AM",
+              title: "Shipment Created",
+              description: "Order processed at Port Harcourt facility",
+            },
+            {
+              date: "Jan 16, 2025 - 02:30 PM",
+              title: "In Transit",
+              description: "Departed from Port Harcourt to Kano",
+            },
+            {
+              date: "Jan 17, 2025 - 09:45 AM",
+              title: "Arrived at Abuja",
+              description: "Intermediate stop reached",
+            },
+            {
+              date: "Jan 18, 2025 - 11:20 AM",
+              title: "Delivered",
+              description: "Successfully delivered to recipient",
+            },
+          ],
+          coordinates: [8.5176, 8.0013], // Kano coordinates
+        },
+        TRK456789123: {
+          id: "TRK456789123",
+          title: "Shipment #TRK456789123",
+          route: "Enugu → Ibadan",
+          status: "pending",
+          statusText: "Pending",
+          serviceType: "Economy",
+          estimatedDelivery: "Jan 28, 2025",
+          sender: "David Brown",
+          receiver: "Emily Davis",
+          currentLocation: "Enugu, Nigeria",
+          remainingDistance: "320 km",
+          estimatedTime: "3 days",
+          timeline: [
+            {
+              date: "Jan 22, 2025 - 01:45 PM",
+              title: "Order Processed",
+              description:
+                "Your shipment has been received and processed at our facility.",
+              location: "Enugu, Nigeria",
+              status: "completed",
+            },
+            {
+              date: "Pending",
+              title: "In Transit",
+              description:
+                "Your shipment will be on the way to the destination.",
+              location: "",
+              status: "pending",
+            },
+            {
+              date: "Pending",
+              title: "Out for Delivery",
+              description: "Your shipment will be out for final delivery.",
+              location: "",
+              status: "pending",
+            },
+            {
+              date: "Pending",
+              title: "Delivered",
+              description: "Your shipment will be delivered successfully.",
+              location: "",
+              status: "pending",
+            },
+          ],
+          history: [
+            {
+              date: "Jan 22, 2025 - 01:45 PM",
+              title: "Shipment Created",
+              description: "Order processed at Enugu facility",
+            },
+          ],
+          coordinates: [6.8614, 7.3948], // Enugu coordinates
+        },
+      };
+
+      // Initialize map variable
+      let map = null;
+      let marker = null;
+
+      // Function to render notifications
+      function renderNotifications() {
+        const notificationList = document.getElementById("notificationList");
+        notificationList.innerHTML = "";
+        notifications.forEach((notification) => {
+          const item = document.createElement("div");
+          item.className = "notification-item";
+          item.innerHTML = `
+                    <div class="notification-title">${notification.title}</div>
+                    <div class="notification-message">${notification.message}</div>
+                    <div class="notification-time">${notification.time}</div>
+                `;
+          notificationList.appendChild(item);
+        });
+      }
+
+      // Function to show a notification
+      function showNotification(title, message) {
+        // Add new notification to the list
+        const newNotification = {
+          id: notifications.length + 1,
+          title: title,
+          message: message,
+          time: "Just now",
+        };
+        notifications.unshift(newNotification);
+
+        // Keep only the latest 5 notifications
+        if (notifications.length > 5) {
+          notifications.pop();
+        }
+
+        // Update notification count
+        document.getElementById("notificationCount").textContent =
+          notifications.length;
+
+        // Re-render notifications
+        renderNotifications();
+      }
+
+      // Function to initialize map
+      function initializeMap(coordinates, locationName) {
+        // Check if map already exists
+        if (map) {
+          map.remove();
+        }
+
+        // Create new map
+        map = L.map("shipmentMap").setView(coordinates, 10);
+
+        // Add tile layer
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        }).addTo(map);
+
+        // Add marker
+        marker = L.marker(coordinates).addTo(map);
+        marker.bindPopup(`<b>${locationName}</b>`).openPopup();
+      }
+
+      // Function to render shipment details
+      function renderShipmentDetails(shipment) {
+        // Update shipment details
+        document.getElementById("shipmentTitle").textContent = shipment.title;
+        document.getElementById("shipmentStatus").textContent =
+          shipment.statusText;
+        document.getElementById(
+          "shipmentStatus"
+        ).className = `shipment-status status-${shipment.status}`;
+        document.getElementById("trackingNumberDisplay").textContent =
+          shipment.id;
+        document.getElementById("serviceTypeDisplay").textContent =
+          shipment.serviceType;
+        document.getElementById("estimatedDeliveryDisplay").textContent =
+          shipment.estimatedDelivery;
+        document.getElementById("senderDisplay").textContent = shipment.sender;
+        document.getElementById("currentLocationDisplay").textContent =
+          shipment.currentLocation;
+        document.getElementById("deliveryDateDisplay").textContent =
+          shipment.estimatedDelivery;
+        document.getElementById("remainingDistanceDisplay").textContent =
+          shipment.remainingDistance;
+        document.getElementById("estimatedTimeDisplay").textContent =
+          shipment.estimatedTime;
+        document.getElementById("receiverDisplay").textContent =
+          shipment.receiver;
+
+        // Update route in title
+        document.querySelector(
+          ".shipment-title"
+        ).nextElementSibling.textContent = shipment.route;
+
+        // Render timeline
+        const timelineContainer = document.getElementById("shipmentTimeline");
+        timelineContainer.innerHTML = "";
+
+        shipment.timeline.forEach((item) => {
+          const timelineItem = document.createElement("div");
+          timelineItem.className = `timeline-item ${item.status}`;
+
+          let locationHtml = "";
+          if (item.location) {
+            locationHtml = `
+                        <div class="timeline-location">
+                            <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                            ${item.location}
+                        </div>
+                    `;
+          }
+
+          timelineItem.innerHTML = `
+                    <div class="timeline-content">
+                        <div class="timeline-date">${item.date}</div>
+                        <div class="timeline-title">${item.title}</div>
+                        <div class="timeline-description">${item.description}</div>
+                        ${locationHtml}
+                    </div>
+                `;
+
+          timelineContainer.appendChild(timelineItem);
+        });
+
+        // Render history
+        const historyContainer = document.getElementById("deliveryHistory");
+        historyContainer.innerHTML = "";
+
+        shipment.history.forEach((item) => {
+          const historyItem = document.createElement("div");
+          historyItem.className = "history-item";
+          historyItem.innerHTML = `
+                    <div class="history-item-left">
+                        <div class="history-item-icon">
+                            <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <div class="history-item-text">
+                            <div class="history-item-title">${item.title}</div>
+                            <div class="history-item-description">${item.description}</div>
+                        </div>
+                    </div>
+                    <div class="history-item-date">${item.date}</div>
+                `;
+          historyContainer.appendChild(historyItem);
+        });
+
+        // Initialize map with shipment coordinates
+        initializeMap(shipment.coordinates, shipment.currentLocation);
+
+        // Show shipment details container
+        document
+          .getElementById("shipmentDetailsContainer")
+          .classList.add("active");
+      }
+
+      // Function to handle form submission
+      async function handleTrackingFormSubmit(trackingNumber) {
+        // Hide other states
+        document.getElementById("noResultsContainer").style.display = "none";
+        document.getElementById("errorContainer").style.display = "none";
+        document
+          .getElementById("shipmentDetailsContainer")
+          .classList.remove("active");
+
+        // Show loading state
+        document.getElementById("loadingContainer").style.display = "flex";
+
+        try {
+          // Simulate API call delay
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+
+          // Get shipment data
+          const shipment = mockShipments[trackingNumber];
+
+          if (!shipment) {
+            // Show error state
+            document.getElementById("loadingContainer").style.display = "none";
+            document.getElementById("errorContainer").style.display = "flex";
+            return;
+          }
+
+          // Hide loading state
+          document.getElementById("loadingContainer").style.display = "none";
+
+          // Render shipment details
+          renderShipmentDetails(shipment);
+
+          // Show success notification
+          showNotification(
+            "Success",
+            `Tracking information for ${trackingNumber} loaded successfully`
+          );
+
+          // Add to recent searches
+          addToRecentSearches(trackingNumber);
+        } catch (error) {
+          console.error("Error tracking shipment:", error);
+
+          // Hide loading state
+          document.getElementById("loadingContainer").style.display = "none";
+
+          // Show error state
+          document.getElementById("errorContainer").style.display = "flex";
+
+          // Show error notification
+          showNotification(
+            "Error",
+            "Failed to track shipment. Please try again."
+          );
+        }
+      }
+
+      // Function to add tracking number to recent searches
+      function addToRecentSearches(trackingNumber) {
+        // Get existing recent searches from localStorage
+        let recentSearches = JSON.parse(
+          localStorage.getItem("recentSearches") || "[]"
+        );
+
+        // Remove if already exists
+        recentSearches = recentSearches.filter(
+          (search) => search !== trackingNumber
+        );
+
+        // Add to beginning
+        recentSearches.unshift(trackingNumber);
+
+        // Keep only the latest 5
+        if (recentSearches.length > 5) {
+          recentSearches = recentSearches.slice(0, 5);
+        }
+
+        // Save to localStorage
+        localStorage.setItem("recentSearches", JSON.stringify(recentSearches));
+
+        // Update UI
+        renderRecentSearches();
+      }
+
+      // Function to render recent searches
+      function renderRecentSearches() {
+        const recentSearches = JSON.parse(
+          localStorage.getItem("recentSearches") || "[]"
+        );
+        const recentSearchesContainer =
+          document.querySelector(".recent-searches");
+
+        // Keep only the tracking number spans
+        const trackingSpans =
+          recentSearchesContainer.querySelectorAll(".recent-search-tag");
+        trackingSpans.forEach((span) => span.remove());
+
+        // Add recent searches
+        recentSearches.forEach((search) => {
+          const tag = document.createElement("span");
+          tag.className = "recent-search-tag";
+          tag.setAttribute("data-tracking", search);
+          tag.textContent = search;
+          recentSearchesContainer.appendChild(tag);
+
+          // Add click event
+          tag.addEventListener("click", function () {
+            document.getElementById("trackingNumber").value = search;
+            document
+              .getElementById("trackingForm")
+              .dispatchEvent(new Event("submit"));
+          });
+        });
+      }
+
+      // Function to switch between pages
+      function switchPage(pageId) {
+        // Hide all pages
+        document.querySelectorAll(".page").forEach((page) => {
+          page.classList.remove("active");
+        });
+
+        // Show the selected page
+        document.getElementById(pageId).classList.add("active");
+
+        // Update active nav link
+        document.querySelectorAll(".nav-link").forEach((link) => {
+          link.classList.remove("active");
+        });
+        document
+          .querySelector(`[data-page="${pageId}"]`)
+          .classList.add("active");
+      }
+
+      // Mobile menu toggle functionality
+      const menuToggle = document.getElementById("menuToggle");
+      const sidebar = document.getElementById("sidebar");
+      const sidebarOverlay = document.getElementById("sidebarOverlay");
+      menuToggle.addEventListener("click", () => {
+        menuToggle.classList.toggle("active");
+        sidebar.classList.toggle("active");
+        sidebarOverlay.classList.toggle("active");
+      });
+      sidebarOverlay.addEventListener("click", () => {
+        menuToggle.classList.remove("active");
+        sidebar.classList.remove("active");
+        sidebarOverlay.classList.remove("active");
+      });
+
+      // Close sidebar when clicking on a nav link (mobile)
+      const navLinks = document.querySelectorAll(".nav-link");
+      navLinks.forEach((link) => {
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          const pageId = link.getAttribute("data-page");
+          if (pageId) {
+            switchPage(pageId);
+          }
+
+          if (window.innerWidth < 1024) {
+            menuToggle.classList.remove("active");
+            sidebar.classList.remove("active");
+            sidebarOverlay.classList.remove("active");
+          }
+        });
+      });
+
+      // Logout functionality
+      document.getElementById("logoutLink").addEventListener("click", (e) => {
+        e.preventDefault();
+        if (confirm("Are you sure you want to logout?")) {
+          showNotification("Success", "You have been logged out successfully");
+          // In a real app, redirect to login page
+          // window.location.href = '/login';
+        }
+      });
+
+      // Close sidebar when window is resized to desktop
+      window.addEventListener("resize", () => {
+        if (window.innerWidth >= 1024) {
+          menuToggle.classList.remove("active");
+          sidebar.classList.remove("active");
+          sidebarOverlay.classList.remove("active");
+        }
+      });
+
+      // Notification bell toggle
+      const notificationBtn = document.getElementById("notificationBtn");
+      const notificationDropdown = document.getElementById(
+        "notificationDropdown"
+      );
+      notificationBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        notificationDropdown.classList.toggle("active");
+      });
+
+      // Close notification dropdown when clicking outside
+      document.addEventListener("click", function () {
+        notificationDropdown.classList.remove("active");
+      });
+
+      // Back to dashboard button
+      document
+        .getElementById("backToDashboardBtn")
+        .addEventListener("click", function (e) {
+          e.preventDefault();
+          switchPage("dashboard");
+        });
+
+      // Tracking form submission
+      document
+        .getElementById("trackingForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          const trackingNumber = document
+            .getElementById("trackingNumber")
+            .value.trim();
+
+          if (trackingNumber) {
+            handleTrackingFormSubmit(trackingNumber);
+          }
+        });
+
+      // Recent search tags click
+      document.addEventListener("click", function (e) {
+        if (e.target.classList.contains("recent-search-tag")) {
+          const trackingNumber = e.target.getAttribute("data-tracking");
+          document.getElementById("trackingNumber").value = trackingNumber;
+          document
+            .getElementById("trackingForm")
+            .dispatchEvent(new Event("submit"));
+        }
+      });
+
+      // Retry button click
+      document
+        .getElementById("retryButton")
+        .addEventListener("click", function () {
+          document.getElementById("errorContainer").style.display = "none";
+          document.getElementById("noResultsContainer").style.display = "flex";
+        });
+
+      // View all history
+      document
+        .getElementById("viewAllHistory")
+        .addEventListener("click", function (e) {
+          e.preventDefault();
+          showNotification("Info", "Full history page would open here");
+        });
+
+      // Initialize the page
+      document.addEventListener("DOMContentLoaded", function () {
+        renderNotifications();
+        renderRecentSearches();
+
+        // Show no results container initially
+        document.getElementById("noResultsContainer").style.display = "flex";
+      });
+    </script>
+  </body>
+</html>
